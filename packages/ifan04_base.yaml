@@ -269,6 +269,9 @@ binary_sensor:
     pin:
       number: GPIO00
       inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
     on_press:
       - if:
           condition:

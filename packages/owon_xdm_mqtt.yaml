@@ -26,6 +26,12 @@ text_sensor:
         - logger.log:
             format: "Received MQTT SCPI command: %s"
             args: ['x.c_str()']
+        # Discard a late reply to an earlier command so it is not read as this one
+        - lambda: |-
+            uint8_t stale;
+            while (id(xdm_uart).available()) {
+              id(xdm_uart).read_byte(&stale);
+            }
         - uart.write:
             id: xdm_uart
             data: !lambda |-
