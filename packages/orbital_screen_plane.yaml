@@ -30,16 +30,14 @@ lvgl:
     pages:
       - id: plane_2
         widgets:
-          # aircraft_model can run long ("Mitsubishi CRJ-900LR") -- wrapped
-          # at montserrat_14 (already compiled in for Presence/Custom
-          # captions, so this costs no extra flash) rather than truncated.
+          # aircraft_model can run long ("Mitsubishi CRJ-900LR"), so it wraps
+          # onto a second line rather than being truncated.
           - label:
               id: plane_label_2
               align: CENTER
-              width: 190
+              width: 200
               long_mode: WRAP
               text_align: CENTER
-              text_font: montserrat_14
               text: "-"
 
   - id: !extend lvgl_3
@@ -50,10 +48,9 @@ lvgl:
           - label:
               id: plane_label_3
               align: CENTER
-              width: 190
+              width: 200
               long_mode: WRAP
               text_align: CENTER
-              text_font: montserrat_14
               text: "-"
 
   - id: !extend lvgl_4
@@ -146,6 +143,8 @@ sensor:
     on_value:
       - lvgl.label.update:
           id: plane_label_5
-          text:
-            format: "%.0fft"
-            args: [x]
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.0f", x);
+            return std::string(buf) + "ft";

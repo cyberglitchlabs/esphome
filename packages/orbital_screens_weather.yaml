@@ -96,9 +96,11 @@ sensor:
     on_value:
       - lvgl.label.update:
           id: weather_label_1
-          text:
-            format: "%.0f${orbital_weather_temp_unit}"
-            args: [x]
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.0f", x);
+            return std::string(buf) + "${orbital_weather_temp_unit}";
   - platform: homeassistant
     id: weather_humidity_num
     entity_id: ${orbital_weather_entity}
@@ -107,9 +109,11 @@ sensor:
     on_value:
       - lvgl.label.update:
           id: weather_label_2
-          text:
-            format: "%.0f%%"
-            args: [x]
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.0f", x);
+            return std::string(buf) + "%";
   - platform: homeassistant
     id: weather_wind_num
     entity_id: ${orbital_weather_entity}
@@ -118,9 +122,11 @@ sensor:
     on_value:
       - lvgl.label.update:
           id: weather_label_4
-          text:
-            format: "%.0f${orbital_weather_wind_unit}"
-            args: [x]
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.0f", x);
+            return std::string(buf) + "${orbital_weather_wind_unit}";
 
 text_sensor:
   # Screen 3: the weather entity's own state, mapped to a condition glyph.
@@ -158,4 +164,6 @@ text_sensor:
     on_value:
       - lvgl.label.update:
           id: weather_label_5
-          text: !lambda "return x.substr(0, 10);"
+          text: !lambda |-
+            if (x == "unavailable" || x == "unknown") return std::string("--");
+            return x.substr(0, 10);

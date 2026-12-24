@@ -167,6 +167,10 @@ user-controllable light entity:
 | Yellow | WiFi connected, Home Assistant not linked |
 | Green | Home Assistant linked |
 
+The colour follows Home Assistant specifically: an `esphome logs` session or
+other API client that does not subscribe to states leaves it yellow. If the
+link drops while the plane popup is up, the popup closes.
+
 ## Known Constraint: No PSRAM
 
 The ESP32-S3 SuperMini in this kit typically has no PSRAM. Holding a
@@ -196,7 +200,8 @@ own automations.
 ## Clock Set Notes
 
 **Screen 2** is a calendar page - month, a large day number in
-`montserrat_48`, and the weekday. Driven by the existing 60-second interval.
+`montserrat_48`, and the weekday. Filled in as soon as the clock syncs after a
+boot, then refreshed on the minute.
 The day number is read from `ESPTime::day_of_month` rather than `strftime`,
 because the non-padded day-of-month specifier is a GNU extension and this
 toolchain gives you either a zero-padded `%d` or a space-padded `%e`.
@@ -214,7 +219,9 @@ read by colour rather than by parsing text. This assumes the varying stream is
 recycling; if your hauler varies a different one, adjust the substring test in
 the `update_waste_screen` script.
 
-The day is resolved to `TODAY` / `TOMORROW` / a weekday abbreviation.
+The day is resolved to `TODAY` / `TOMORROW` / a weekday abbreviation, or a
+date such as `DEC 31` when the pickup is a week or more away. It is
+re-evaluated every minute, so `TOMORROW` turns into `TODAY` at midnight.
 `ESPTime::strptime` populates the calendar fields but not `day_of_week`, hence
 the round trip through `recalc_timestamp_utc()` and `from_epoch_utc()`.
 
@@ -230,6 +237,71 @@ there is no reason to be more precise about where you live than that.
 
 The `uptime` and `wifi_signal` sensors still exist as HA diagnostic entities;
 they simply no longer occupy a display.
+
+## Missing Values
+
+A weather, indoor or custom screen shows `--` while its entity is
+`unavailable` or `unknown`, and a presence screen shows `Unknown`.
+
+## Plane Overhead Setup
+
+While an aircraft is airborne nearby, all five screens show it (identity and
+type icon, model, operator, route, altitude), then return to whatever set was
+showing. Any button press overrides the popup.
+
+It needs two template entities built on the
+[FlightRadar24 integration](https://github.com/AlexandrErohin/home-assistant-flightradar24).
+Add this to your Home Assistant configuration and restart. How close counts as
+"overhead" is the integration's `radius` option. Keep the text ASCII: the
+device fonts have no arrows or long dashes.
+
+```yaml
+template:
+  - sensor:
+      - name: "Orbital Nearest Aircraft"
+        unique_id: orbital_nearest_aircraft
+        state: >
+          {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+          {% if flights | count == 0 %}
+            none
+          {% else %}
+            {% set f = flights | sort(attribute='distance') | first %}
+            {{ f.flight_number or f.callsign }}
+          {% endif %}
+        attributes:
+          aircraft_model: >
+            {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+            {{ (flights | sort(attribute='distance') | first).aircraft_model if flights | count > 0 else '?' }}
+          airline: >
+            {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+            {% if flights | count == 0 %}
+              ?
+            {% else %}
+              {% set f = flights | sort(attribute='distance') | first %}
+              {{ f.airline or '?' }}
+            {% endif %}
+          route: >
+            {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+            {% if flights | count == 0 %}
+              ?
+            {% else %}
+              {% set f = flights | sort(attribute='distance') | first %}
+              {{ f.airport_origin_code_iata or '?' }} -> {{ f.airport_destination_code_iata or '?' }}
+            {% endif %}
+          altitude: >
+            {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+            {{ (flights | sort(attribute='distance') | first).altitude if flights | count > 0 else 0 }}
+          aircraft_category: >
+            {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
+            {{ (flights | sort(attribute='distance') | first).aircraft_category if flights | count > 0 else '' }}
+  - binary_sensor:
+      - name: "Orbital Plane Overhead"
+        unique_id: orbital_plane_overhead
+        state: >
+          {{ state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list | count > 0 }}
+```
+
+Without these entities the popup simply never appears.
 
 ## Forecast Setup
 
@@ -317,6 +389,11 @@ esphome run examples/orbital_example.yaml
 | `orbital_weather_forecast_entity` | `input_text.orbital_forecast_summary` | Weather screen 5 — see [Forecast Setup](#forecast-setup) |
 | `orbital_weather_temp_unit` | `°F` | Appended to the temperature value |
 | `orbital_weather_wind_unit` | ` mph` | Appended to the wind value |
+| `orbital_latitude` / `orbital_longitude` | `0.00` | Clock screen 4 sunrise/sunset. Set these, or the times are wrong |
+| `orbital_waste_calendar_entity` | `calendar.recollect` | Clock screen 3 |
+| `orbital_indoor_entity` / `orbital_indoor_unit` | `sensor.indoor_temperature` / `°F` | Clock screen 5 |
+| `orbital_plane_entity` | `sensor.orbital_nearest_aircraft` | Plane popup content — see [Plane Overhead Setup](#plane-overhead-setup) |
+| `orbital_plane_overhead_entity` | `binary_sensor.orbital_plane_overhead` | Plane popup trigger |
 | `orbital_person1_entity`..`orbital_person5_entity` | `person.person_1`..`person.person_5` | Presence screens 1–5 |
 | `orbital_person1_label`..`orbital_person5_label` | `Person 1`..`Person 5` | Caption naming each presence screen |
 | `orbital_custom1_entity`..`orbital_custom5_entity` | `sensor.custom_1`..`sensor.custom_5` | Custom screens 1–5 |

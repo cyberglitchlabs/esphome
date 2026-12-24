@@ -18,6 +18,13 @@ substitutions:
   # you precompute. See docs/orbital.md for the helper + automation.
   orbital_weather_forecast_entity: input_text.orbital_forecast_summary
 
+  # Clock set: your location (two decimals is plenty) for sunrise/sunset, a
+  # waste pickup calendar, and an indoor temperature.
+  orbital_latitude: "0.00"
+  orbital_longitude: "0.00"
+  orbital_waste_calendar_entity: calendar.recollect
+  orbital_indoor_entity: sensor.indoor_temperature
+
   # Presence: entity plus a short name to caption the screen with.
   orbital_person1_entity: person.jane
   orbital_person1_label: "Jane"

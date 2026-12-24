@@ -32,6 +32,9 @@ binary_sensor:
     pin:
       number: ${orbital_button_right_pin}
       mode: INPUT_PULLDOWN
+      # GPIO3 only selects the JTAG source at reset, and only once an eFuse is
+      # burned, so a button on it is safe.
+      ignore_strapping_warning: true
     internal: true
     on_click:
       min_length: 50ms

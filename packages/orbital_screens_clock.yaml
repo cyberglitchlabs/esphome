@@ -182,39 +182,18 @@ lvgl:
 interval:
   - interval: 1s
     then:
-      - lvgl.indicator.update:
-          id: minute_hand
-          value: !lambda "return id(orbital_time).now().minute;"
-      - lvgl.indicator.update:
-          id: hour_hand
-          value: !lambda |-
-            auto t = id(orbital_time).now();
-            return (t.hour % 12) * 60 + t.minute;
-  - interval: 60s
-    then:
-      # Calendar page. strftime's day-of-month is zero-padded (%d) or
-      # space-padded (%e) and the no-pad form is a GNU extension, so the
-      # number comes from the field directly instead.
-      - lvgl.label.update:
-          id: clock_date_2
-          text: !lambda |-
-            char buf[4];
-            snprintf(buf, sizeof(buf), "%d", id(orbital_time).now().day_of_month);
-            return std::string(buf);
-      - lvgl.label.update:
-          id: clock_month_2
-          text: !lambda |-
-            std::string s = id(orbital_time).now().strftime("%b");
-            for (auto &c : s) c = toupper(c);
-            return s;
-      - lvgl.label.update:
-          id: clock_dow_2
-          text: !lambda |-
-            std::string s = id(orbital_time).now().strftime("%A");
-            for (auto &c : s) c = toupper(c);
-            return s;
-      # Sunrise/sunset: show whichever comes next.
-      - script.execute: update_sun_screen
+      - if:
+          condition:
+            time.has_time:
+          then:
+            - lvgl.indicator.update:
+                id: minute_hand
+                value: !lambda "return id(orbital_time).now().minute;"
+            - lvgl.indicator.update:
+                id: hour_hand
+                value: !lambda |-
+                  auto t = id(orbital_time).now();
+                  return (t.hour % 12) * 60 + t.minute;
 
 sensor:
   - platform: homeassistant
@@ -224,9 +203,11 @@ sensor:
     on_value:
       - lvgl.label.update:
           id: indoor_label_5
-          text:
-            format: "%.1f${orbital_indoor_unit}"
-            args: [x]
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.1f", x);
+            return std::string(buf) + "${orbital_indoor_unit}";
 
 text_sensor:
   # Clock screen 3: the waste calendar's next event. `description` carries
@@ -248,6 +229,32 @@ text_sensor:
       - script.execute: update_waste_screen
 
 script:
+  # Everything on this set that moves with the clock rather than with an HA
+  # state change. Run on time sync and every minute (see orbital_base.yaml).
+  - id: update_clock_set
+    mode: restart
+    then:
+      # Calendar page. strftime's day-of-month is zero-padded (%d) or
+      # space-padded (%e) and the no-pad form is a GNU extension, so the
+      # number comes from the field directly instead.
+      - lambda: |-
+          auto now = id(orbital_time).now();
+          if (!now.is_valid())
+            return;
+          char day[4];
+          snprintf(day, sizeof(day), "%u", (unsigned) now.day_of_month);
+          std::string month = now.strftime("%b");
+          for (auto &c : month) c = toupper(c);
+          std::string dow = now.strftime("%A");
+          for (auto &c : dow) c = toupper(c);
+          lv_label_set_text(id(clock_date_2), day);
+          lv_label_set_text(id(clock_month_2), month.c_str());
+          lv_label_set_text(id(clock_dow_2), dow.c_str());
+      - script.execute: update_sun_screen
+      # The pickup date does not change overnight, but TOMORROW has to become
+      # TODAY.
+      - script.execute: update_waste_screen
+
   - id: update_sun_screen
     mode: restart
     then:
@@ -276,36 +283,35 @@ script:
           const bool recycling = d.find("recycl") != std::string::npos;
           lv_obj_set_style_text_color(
               id(waste_recycle_3),
-              recycling ? lv_color_make(52, 199, 89) : lv_color_make(34, 39, 53),
+              recycling ? lv_color_make(52, 199, 89) : lv_color_make(34, 39, 46),
               LV_PART_MAIN);
 
-          // "2026-08-25 00:00:00" -> TODAY / TOMORROW / a weekday.
+          // "2026-08-25 00:00:00" -> TODAY / TOMORROW / a weekday / a date.
+          auto today = id(orbital_time).now();
           ESPTime pickup{};
-          if (!ESPTime::strptime(id(waste_start_ts).state, pickup)) {
+          if (!today.is_valid() ||
+              !ESPTime::strptime(id(waste_start_ts).state, pickup)) {
             lv_label_set_text(id(waste_when_3), "-");
             return;
           }
-          // strptime fills the calendar fields but not day_of_week, so round
-          // trip through the epoch to get a fully populated struct.
+          // Reading both local dates as if they were UTC midnights makes the
+          // difference a whole number of days, DST changes included.
+          today.hour = today.minute = today.second = 0;
+          pickup.hour = pickup.minute = pickup.second = 0;
+          today.recalc_timestamp_utc(false);
           pickup.recalc_timestamp_utc(false);
+          const int days = (pickup.timestamp - today.timestamp) / 86400;
+          // strptime does not fill in day_of_week; the epoch round trip does.
           pickup = ESPTime::from_epoch_utc(pickup.timestamp);
 
-          auto now = id(orbital_time).now();
-          auto tomorrow = now;
-          tomorrow.increment_day();
-
-          const char *when;
-          if (pickup.year == now.year && pickup.month == now.month &&
-              pickup.day_of_month == now.day_of_month) {
-            when = "TODAY";
-          } else if (pickup.year == tomorrow.year &&
-                     pickup.month == tomorrow.month &&
-                     pickup.day_of_month == tomorrow.day_of_month) {
+          std::string when;
+          if (days <= 0) {
+            when = "TODAY";   // <= 0: an event already under way
+          } else if (days == 1) {
             when = "TOMORROW";
           } else {
-            static const char *const DOW[] = {"SUN", "MON", "TUE", "WED",
-                                              "THU", "FRI", "SAT"};
-            const int idx = pickup.day_of_week - 1;   // sunday == 1
-            when = (idx >= 0 && idx < 7) ? DOW[idx] : "-";
+            // A bare weekday is ambiguous from a week out, so show the date.
+            when = pickup.strftime(days < 7 ? "%a" : "%b %d");
+            for (auto &c : when) c = toupper(c);
           }
-          lv_label_set_text(id(waste_when_3), when);
+          lv_label_set_text(id(waste_when_3), when.c_str());
