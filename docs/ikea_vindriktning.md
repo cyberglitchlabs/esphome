@@ -28,12 +28,12 @@ packages:
 * **Sensor**: PM1006.
 * **Communication**: UART (9600 baud).
 * **Wiring**:
-  * **IKEA PCB (REST)** -> **ESP8266 RX (GPIO3)**
+  * **IKEA PCB (REST)** -> **D1 Mini D4 (GPIO2)**
   * **IKEA PCB (5V)** -> **ESP8266 5V/VIN**
   * **IKEA PCB (GND)** -> **ESP8266 GND**
 
 > [!IMPORTANT]
-> You only need to connect the RX pin because the ESP8266 only listens to the data transmitted by the IKEA sensor's internal controller.
+> You only need to connect that data pin because the ESP8266 only listens to the data transmitted by the IKEA sensor's internal controller.
 
 ## Credits
 

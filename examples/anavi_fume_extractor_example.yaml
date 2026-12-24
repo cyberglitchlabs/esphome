@@ -17,6 +17,7 @@ wifi:
   password: !secret wifi_password
   ap:
     ssid: "${friendly_name} Fallback"
+    password: !secret wifi_fallback_password
 
 api:
   encryption:
@@ -28,7 +29,6 @@ api:
 ota:
   - platform: esphome
     encryption:
-  - platform: web_server
 
 web_server:
   port: 80

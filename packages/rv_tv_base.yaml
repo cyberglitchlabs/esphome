@@ -18,6 +18,8 @@
 #   adc_raised_pin: GPIO34    - ADC pin for raised limit sensor
 #   adc_threshold: "2.5"      - Voltage threshold for limit detection
 #   adc_update_interval: 50ms - ADC polling rate
+#   motor_max_run_time: 60s   - Stops the motor if no limit is reached in this time
+#   motor_reverse_delay: 500ms - Pause between directions when reversing
 #
 # Usage:
 #   packages:
@@ -37,6 +39,8 @@ substitutions:
   adc_raised_pin: GPIO34
   adc_threshold: "2.5"
   adc_update_interval: 50ms
+  motor_max_run_time: 60s
+  motor_reverse_delay: 500ms
 
 esphome:
   name: "${name}"
@@ -235,6 +239,23 @@ switch:
     id: relay_motor_up
     entity_category: config
     interlock: [relay_motor_down]
+    interlock_wait_time: ${motor_reverse_delay}
+    on_turn_on:
+      - if:
+          condition:
+            binary_sensor.is_on: tv_raised
+          then:
+            - switch.turn_off: relay_motor_up
+          else:
+            - lambda: |-
+                id(tv_in_transit) = true;
+                id(tv_moving_up) = true;
+            - script.execute: motor_run_limit
+    on_turn_off:
+      - script.stop: motor_run_limit
+      - lambda: |-
+          id(tv_in_transit) = false;
+          id(tv_last_stopped) = true;
 
   - platform: gpio
     pin: ${motor_down_pin}
@@ -242,6 +263,35 @@ switch:
     id: relay_motor_down
     entity_category: config
     interlock: [relay_motor_up]
+    interlock_wait_time: ${motor_reverse_delay}
+    on_turn_on:
+      - if:
+          condition:
+            binary_sensor.is_on: tv_lowered
+          then:
+            - switch.turn_off: relay_motor_down
+          else:
+            - lambda: |-
+                id(tv_in_transit) = true;
+                id(tv_moving_up) = false;
+            - script.execute: motor_run_limit
+    on_turn_off:
+      - script.stop: motor_run_limit
+      - lambda: |-
+          id(tv_in_transit) = false;
+          id(tv_last_stopped) = false;
+
+script:
+  # Stops the motor if a limit sensor never triggers
+  - id: motor_run_limit
+    mode: restart
+    then:
+      - delay: ${motor_max_run_time}
+      - logger.log:
+          level: WARN
+          format: "Motor ran for ${motor_max_run_time} without reaching a limit. Stopping."
+      - switch.turn_off: relay_motor_up
+      - switch.turn_off: relay_motor_down
 
 button:
   - platform: restart

@@ -43,6 +43,10 @@ text_sensor:
                 if (byte >= 32 || byte == '\n' || byte == '\r') {
                   response += (char)byte;
                 }
+                // A reply ends with a newline; stop waiting once it arrives
+                if (byte == '\n' && response.find_first_not_of(" \n\r\t") != std::string::npos) {
+                  break;
+                }
               } else {
                 delay(10);
               }

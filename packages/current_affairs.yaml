@@ -17,7 +17,7 @@
 substitutions:
   name: "current-affairs"
   friendly_name: "Current Affairs"
-  # The factor for the CT clamp (10A/1V)
+  # Amps per volt of CT clamp output (10 = a 10A/1V clamp)
   ct_factor: "10"
   # The update interval for the sensors
   update_interval: 60s
@@ -145,6 +145,8 @@ sensor:
     device_class: current
     state_class: measurement
     accuracy_decimals: 3
+    filters:
+      - multiply: ${ct_factor}
 
   - platform: ct_clamp
     sensor: ads48_2_3_raw
@@ -156,6 +158,8 @@ sensor:
     device_class: current
     state_class: measurement
     accuracy_decimals: 3
+    filters:
+      - multiply: ${ct_factor}
 
   # Power Sensors (current × nominal RMS voltage)
   - platform: template

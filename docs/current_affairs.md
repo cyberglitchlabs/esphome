@@ -34,6 +34,15 @@ substitutions:
   rms_voltage: "230"  # Set to your local mains voltage
 ```
 
+### CT Clamp Factor
+
+`ct_factor` is the number of amps per volt of CT clamp output. The default of `10` suits a 10A/1V clamp:
+
+```yaml
+substitutions:
+  ct_factor: "30"  # 30A/1V clamp
+```
+
 ## Measuring 240V Circuits (US Split-Phase)
 
 In a US split-phase system, 240V circuits use two 120V legs. For the most accurate measurement (especially with unbalanced loads like dryers), use one CT on each leg and sum them.

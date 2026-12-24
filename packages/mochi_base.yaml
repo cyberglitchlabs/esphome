@@ -34,8 +34,8 @@ substitutions:
   data_unit: "%"
   sun_entity: sun.sun
   # Behavior tuning
-  data_view_timeout: "30s"
-  wake_animation_duration: "2s"
+  data_view_timeout_ms: "30000"
+  wake_animation_ms: "2000"
   chirp_on_touch: "true"
 
 esphome:
@@ -132,11 +132,11 @@ binary_sensor:
 
           if (night_mode) {
             id(ui_mode) = 3;  // wake animation
-            id(wake_deadline_ms) = now + 2000;
-            id(data_deadline_ms) = now + 32000;
+            id(wake_deadline_ms) = now + ${wake_animation_ms};
+            id(data_deadline_ms) = now + ${wake_animation_ms} + ${data_view_timeout_ms};
           } else {
             id(ui_mode) = 1;  // data page
-            id(data_deadline_ms) = now + 30000;
+            id(data_deadline_ms) = now + ${data_view_timeout_ms};
           }
 
   - platform: status

@@ -18,7 +18,7 @@ ESP32-C3 based SCPI bridge for OWON XDM bench multimeters (tested on XDM1041). E
 ```yaml
 packages:
   remote_package:
-    url: github://cyberglitchlabs/esphome/packages/owon_xdm.yaml
+    url: github://cyberglitchlabs/esphome/packages/owon_xdm_base.yaml
     ref: main
 ```
 

@@ -24,6 +24,17 @@ packages:
     ref: main
 ```
 
+### Washers, dryers and other appliances
+
+Stop the plug from cutting power mid-cycle:
+
+```yaml
+substitutions:
+  relay_restore_mode: "ALWAYS_ON"
+  button_toggles_relay: "false"  # the button on the plug does nothing
+  relay_internal: "true"         # hides the relay from Home Assistant
+```
+
 ## Hardware Notes
 
 * **Chip**: ESP8266 (ESP12E).

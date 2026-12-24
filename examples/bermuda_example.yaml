@@ -25,7 +25,7 @@ wifi:
   min_auth_mode: WPA2
   ap:
     ssid: "${friendly_name} Fallback"
-    password: ""
+    password: !secret wifi_fallback_password
 
 api:
   encryption:

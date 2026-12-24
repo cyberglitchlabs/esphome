@@ -106,3 +106,5 @@ esphome run examples/rv_tv_example.yaml
 | `adc_raised_pin`     | GPIO34     | ADC pin for raised limit sensor          |
 | `adc_threshold`      | `"2.5"`    | Voltage threshold (V) for limit detection|
 | `adc_update_interval`| `50ms`     | ADC polling rate                         |
+| `motor_max_run_time` | `60s`      | Stops the motor if no limit is reached   |
+| `motor_reverse_delay`| `500ms`    | Pause when changing direction            |
