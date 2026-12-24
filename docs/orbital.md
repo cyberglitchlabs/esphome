@@ -225,13 +225,10 @@ re-evaluated every minute, so `TOMORROW` turns into `TODAY` at midnight.
 `ESPTime::strptime` populates the calendar fields but not `day_of_week`, hence
 the round trip through `recalc_timestamp_utc()` and `from_epoch_utc()`.
 
-**Screen 4** computes sunrise and sunset on-device via ESPHome's `sun:`
-component rather than reading `sun.sun` from Home Assistant. That avoids
-parsing HA's ISO-8601 UTC timestamps and converting them to local time, and it
-keeps working while HA is unreachable. It requires `orbital_latitude` and
-`orbital_longitude`, which belong in **your device YAML, not this package**.
-Two decimal places is roughly 1 km and moves sunrise by a couple of seconds -
-there is no reason to be more precise about where you live than that.
+**Screen 4** shows the next sunrise or sunset, whichever comes first, from
+`orbital_sunrise_entity` and `orbital_sunset_entity` (by default Home
+Assistant's `sensor.sun_next_rising` and `sensor.sun_next_setting`). It shows
+`--:--` while either is unavailable.
 
 **Screen 5** is a plain HA subscription for an indoor temperature.
 
@@ -389,7 +386,7 @@ esphome run examples/orbital_example.yaml
 | `orbital_weather_forecast_entity` | `input_text.orbital_forecast_summary` | Weather screen 5 — see [Forecast Setup](#forecast-setup) |
 | `orbital_weather_temp_unit` | `°F` | Appended to the temperature value |
 | `orbital_weather_wind_unit` | ` mph` | Appended to the wind value |
-| `orbital_latitude` / `orbital_longitude` | `0.00` | Clock screen 4 sunrise/sunset. Set these, or the times are wrong |
+| `orbital_sunrise_entity` / `orbital_sunset_entity` | `sensor.sun_next_rising` / `sensor.sun_next_setting` | Clock screen 4 |
 | `orbital_waste_calendar_entity` | `calendar.recollect` | Clock screen 3 |
 | `orbital_indoor_entity` / `orbital_indoor_unit` | `sensor.indoor_temperature` / `°F` | Clock screen 5 |
 | `orbital_plane_entity` | `sensor.orbital_nearest_aircraft` | Plane popup content — see [Plane Overhead Setup](#plane-overhead-setup) |

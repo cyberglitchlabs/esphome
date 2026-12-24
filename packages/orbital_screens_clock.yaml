@@ -210,6 +210,19 @@ sensor:
             return std::string(buf) + "${orbital_indoor_unit}";
 
 text_sensor:
+  # Clock screen 4: the next sunrise and sunset.
+  - platform: homeassistant
+    id: sunrise_ts
+    entity_id: ${orbital_sunrise_entity}
+    internal: true
+    on_value:
+      - script.execute: update_sun_screen
+  - platform: homeassistant
+    id: sunset_ts
+    entity_id: ${orbital_sunset_entity}
+    internal: true
+    on_value:
+      - script.execute: update_sun_screen
   # Clock screen 3: the waste calendar's next event. `description` carries
   # the combined text for the whole pickup; `message` would give only the
   # first of several same-day events.
@@ -259,17 +272,35 @@ script:
     mode: restart
     then:
       - lambda: |-
-          // -0.833 deg is the standard refraction-corrected horizon.
-          auto sunrise = id(orbital_sun).sunrise(-0.833);
-          auto sunset = id(orbital_sun).sunset(-0.833);
-          const bool day = id(orbital_sun).is_above_horizon();
-          auto next = day ? sunset : sunrise;
-          if (!next.has_value())
-            return;   // no fix yet (clock not synced, or polar day/night)
-          lv_label_set_text(id(sun_time_4), next->strftime("%H:%M").c_str());
-          lv_label_set_text(id(sun_label_4), day ? "SUNSET" : "SUNRISE");
+          // HA timestamps are ISO-8601 in UTC: "2026-12-24T22:38:00+00:00".
+          auto parse = [](const std::string &s) -> time_t {
+            int year, month, day, hour, minute;
+            if (sscanf(s.c_str(), "%d-%d-%dT%d:%d", &year, &month, &day,
+                       &hour, &minute) != 5)
+              return 0;
+            ESPTime t{};
+            t.year = year;
+            t.month = month;
+            t.day_of_month = day;
+            t.hour = hour;
+            t.minute = minute;
+            t.recalc_timestamp_utc(false);
+            return t.timestamp;
+          };
+          const time_t rise = parse(id(sunrise_ts).state);
+          const time_t set = parse(id(sunset_ts).state);
+          if (rise == 0 || set == 0) {
+            lv_label_set_text(id(sun_time_4), "--:--");
+            lv_label_set_text(id(sun_label_4), "---");
+            return;
+          }
+          // Both are in the future, so the earlier one is next.
+          const bool setting = set < rise;
+          auto next = ESPTime::from_epoch_local(setting ? set : rise);
+          lv_label_set_text(id(sun_time_4), next.strftime("%H:%M").c_str());
+          lv_label_set_text(id(sun_label_4), setting ? "SUNSET" : "SUNRISE");
           lv_label_set_text(id(sun_icon_4),
-                            day ? "\U000F059B" : "\U000F059C");
+                            setting ? "\U000F059B" : "\U000F059C");
 
   - id: update_waste_screen
     mode: restart

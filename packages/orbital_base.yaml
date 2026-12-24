@@ -46,13 +46,10 @@ substitutions:
   # Auto-cycle timing (only used while auto-cycle is toggled on via long-press OK)
   orbital_autocycle_interval: 30s
 
-  # Clock screen 4 computes sunrise/sunset on-device rather than reading
-  # sun.sun from HA: no ISO-8601/timezone parsing, and it keeps working while
-  # HA is down. Set these in YOUR DEVICE YAML, not here. Two decimal places is
-  # about 1 km, which moves sunrise by a couple of seconds -- there is no
-  # reason to publish your house to more precision than that.
-  orbital_latitude: "0.00"
-  orbital_longitude: "0.00"
+  # Clock screen 4 shows whichever of these comes next. Both come with Home
+  # Assistant's Sun integration.
+  orbital_sunrise_entity: sensor.sun_next_rising
+  orbital_sunset_entity: sensor.sun_next_setting
 
   # Clock screen 3: an HA calendar whose next event describes a waste pickup.
   # Read via its `description` attribute, which carries the full combined text
@@ -177,11 +174,6 @@ time:
       - seconds: 0
         then:
           - script.execute: update_clock_set
-
-sun:
-  id: orbital_sun
-  latitude: ${orbital_latitude}
-  longitude: ${orbital_longitude}
 
 packages:
   hardware: !include orbital_hardware.yaml
