@@ -26,6 +26,12 @@ text_sensor:
         - logger.log:
             format: "Received MQTT SCPI command: %s"
             args: ['x.c_str()']
+        # Discard a late reply to an earlier command so it is not read as this one
+        - lambda: |-
+            uint8_t stale;
+            while (id(xdm_uart).available()) {
+              id(xdm_uart).read_byte(&stale);
+            }
         - uart.write:
             id: xdm_uart
             data: !lambda |-
@@ -42,6 +48,10 @@ text_sensor:
                 id(xdm_uart).read_byte(&byte);
                 if (byte >= 32 || byte == '\n' || byte == '\r') {
                   response += (char)byte;
+                }
+                // A reply ends with a newline; stop waiting once it arrives
+                if (byte == '\n' && response.find_first_not_of(" \n\r\t") != std::string::npos) {
+                  break;
                 }
               } else {
                 delay(10);

@@ -53,6 +53,7 @@ esphome config tests/test_s31.yaml
 esphome config tests/test_ifan04.yaml
 esphome config tests/test_ifan04_secure.yaml
 esphome config tests/test_owon_xdm.yaml
+esphome config tests/test_owon_xdm_mqtt.yaml
 esphome config tests/test_wopr.yaml
 esphome config tests/test_rv_tv.yaml
 esphome config tests/test_plant_bot.yaml
@@ -60,14 +61,12 @@ esphome config tests/test_bermuda.yaml
 esphome config tests/test_mochi.yaml
 esphome config tests/test_current_affairs.yaml
 esphome config tests/test_ikea_vindriktning.yaml
+esphome config tests/test_anavi_fume_extractor.yaml
 ```
 
 CI runs `esphome config <file>` for each file in the matrix defined in
 `.github/workflows/validate.yml`. There are no unit test functions — all tests are
 whole-file YAML validation passes.
-
-**Note:** `tests/test_anavi_fume_extractor.yaml` exists but is not in the CI matrix
-(it references missing local paths and should not be relied upon).
 
 ---
 

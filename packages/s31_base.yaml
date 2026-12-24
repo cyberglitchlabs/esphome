@@ -19,6 +19,13 @@ substitutions:
   friendly_name: "Sonoff S31"
   # Relay restore mode: ALWAYS_OFF, ALWAYS_ON, RESTORE_DEFAULT_OFF, RESTORE_DEFAULT_ON
   relay_restore_mode: "ALWAYS_OFF"
+  # For appliances that must not lose power mid-cycle (washer, dryer), set
+  # relay_restore_mode to "ALWAYS_ON", button_toggles_relay to "false" and
+  # relay_internal to "true". The relay then starts on, the plug button does
+  # nothing and Home Assistant cannot switch it. A restart or update can still
+  # interrupt power.
+  button_toggles_relay: "true"
+  relay_internal: "false"
 
 esphome:
   name: "${name}"
@@ -58,7 +65,11 @@ binary_sensor:
       inverted: True
     name: "Button"
     on_press:
-      - switch.toggle: relay
+      - if:
+          condition:
+            lambda: return ${button_toggles_relay};
+          then:
+            - switch.toggle: relay
   - platform: status
     name: "Status"
     entity_category: diagnostic
@@ -98,13 +109,15 @@ sensor:
       # Update every 5s for ha_washdata cycle detection (shape-correlation matching)
       # while still providing smoothing to reduce noise
       filters:
-        # Skip brief power spikes < 1s (prevents false triggers in ha_washdata)
+        # Ignore the first reading after boot
         - skip_initial: 1
         # Smooth out noise while maintaining responsiveness
         - sliding_window_moving_average:
             window_size: 3
             send_every: 1
         - throttle_average: 5s
+        # Drop sub-0.1 W jitter so idle readings repeat and are not all recorded
+        - round: 1
         # Guarantee a heartbeat even when power is stable/zero so that
         # ha_washdata off-delay and watchdog timers always receive fresh updates
         - heartbeat: 5s
@@ -156,6 +169,7 @@ switch:
     name: "Relay"
     pin: GPIO12
     id: relay
+    internal: ${relay_internal}
     restore_mode: ${relay_restore_mode}
 
 safe_mode:

@@ -50,10 +50,12 @@ sensor:
   - platform: pm1006
     pm_2_5:
       name: "PM 2.5"
-#      filters:
-#        - sliding_window_moving_average:
-#            window_size: 10
-#            send_every: 10
+      filters:
+        # The PM1006 measures up to 1000 µg/m³. Corrupt frames occasionally
+        # pass the checksum and report values such as 32783, so drop those.
+        - lambda: |-
+            if (x > 1000.0f) return {};
+            return x;
     update_interval: 20s
 
   - platform: uptime

@@ -23,6 +23,7 @@ jobs:
           - tests/test_ifan04.yaml
           - tests/test_ifan04_secure.yaml
           - tests/test_owon_xdm.yaml
+          - tests/test_owon_xdm_mqtt.yaml
           - tests/test_wopr.yaml
           - tests/test_rv_tv.yaml
           - tests/test_plant_bot.yaml
@@ -31,6 +32,7 @@ jobs:
           - tests/test_current_affairs.yaml
           - tests/test_ikea_vindriktning.yaml
           - tests/test_orbital.yaml
+          - tests/test_anavi_fume_extractor.yaml
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4

@@ -88,7 +88,7 @@ Adjust `adc_threshold` in your substitutions if your divider uses different resi
 ## Quick Start
 
 Copy `examples/rv_tv_example.yaml`, set your `wifi_ssid`, `wifi_password`,
-and `api_encryption_key` in `secrets.yaml`, then flash:
+`api_encryption_key` and `wifi_fallback_password` in `secrets.yaml`, then flash:
 
 ```bash
 esphome run examples/rv_tv_example.yaml
@@ -106,3 +106,5 @@ esphome run examples/rv_tv_example.yaml
 | `adc_raised_pin`     | GPIO34     | ADC pin for raised limit sensor          |
 | `adc_threshold`      | `"2.5"`    | Voltage threshold (V) for limit detection|
 | `adc_update_interval`| `50ms`     | ADC polling rate                         |
+| `motor_max_run_time` | `60s`      | Stops the motor if no limit is reached   |
+| `motor_reverse_delay`| `500ms`    | Pause on a direct switch of direction    |

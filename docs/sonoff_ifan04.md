@@ -27,6 +27,13 @@ packages:
     ref: main
 ```
 
+### Options
+
+| Substitution | Default | Description |
+| :--- | :--- | :--- |
+| `fan_restore_mode` | `ALWAYS_OFF` | Fan state after a restart. `RESTORE_DEFAULT_OFF` resumes the last state |
+| `button_toggles_light` | `"false"` | `"true"` makes the button on the controller toggle the light without Home Assistant |
+
 ### Migration note
 
 The former `RC button ...` binary sensors were replaced by the single `RC Command` event

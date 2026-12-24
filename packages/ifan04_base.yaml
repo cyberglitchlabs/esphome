@@ -28,6 +28,10 @@ substitutions:
   friendly_name: "iFan04"
   # Fan startup boost time (optional override)
   fan_startup_boost_time: 5s
+  # Fan state after a restart: ALWAYS_OFF, RESTORE_DEFAULT_OFF, RESTORE_DEFAULT_ON
+  fan_restore_mode: "ALWAYS_OFF"
+  # Set to "true" to make the button on the controller toggle the light
+  button_toggles_light: "false"
   
   # Morse codes for the different buzzer sounds
   code_buzzer_on:  "E"    # .
@@ -196,6 +200,7 @@ fan:
     id: fan_comp
     output: fan_relays
     speed_count: 3
+    restore_mode: ${fan_restore_mode}
 
 switch:
   - platform: template
@@ -264,6 +269,15 @@ binary_sensor:
     pin:
       number: GPIO00
       inverted: true
+    filters:
+      - delayed_on: 20ms
+      - delayed_off: 20ms
+    on_press:
+      - if:
+          condition:
+            lambda: return ${button_toggles_light};
+          then:
+            - light.toggle: light_comp
   - platform: status
     name: "Status"
     entity_category: diagnostic
