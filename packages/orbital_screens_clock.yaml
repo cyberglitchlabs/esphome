@@ -289,13 +289,17 @@ script:
           };
           const time_t rise = parse(id(sunrise_ts).state);
           const time_t set = parse(id(sunset_ts).state);
-          if (rise == 0 || set == 0) {
+          // A stored time can pass without HA sending its successor (link
+          // down), so only times still ahead count.
+          auto now = id(orbital_time).now();
+          const bool rise_ahead = now.is_valid() && rise > now.timestamp;
+          const bool set_ahead = now.is_valid() && set > now.timestamp;
+          if (rise == 0 || set == 0 || (!rise_ahead && !set_ahead)) {
             lv_label_set_text(id(sun_time_4), "--:--");
             lv_label_set_text(id(sun_label_4), "---");
             return;
           }
-          // Both are in the future, so the earlier one is next.
-          const bool setting = set < rise;
+          const bool setting = set_ahead && (!rise_ahead || set < rise);
           auto next = ESPTime::from_epoch_local(setting ? set : rise);
           lv_label_set_text(id(sun_time_4), next.strftime("%H:%M").c_str());
           lv_label_set_text(id(sun_label_4), setting ? "SUNSET" : "SUNRISE");
@@ -312,16 +316,18 @@ script:
           std::string d = id(waste_desc_ts).state;
           for (auto &c : d) c = tolower(c);
           const bool recycling = d.find("recycl") != std::string::npos;
-          lv_obj_set_style_text_color(
-              id(waste_recycle_3),
-              recycling ? lv_color_make(52, 199, 89) : lv_color_make(34, 39, 46),
-              LV_PART_MAIN);
-
           // "2026-08-25 00:00:00" -> TODAY / TOMORROW / a weekday / a date.
           auto today = id(orbital_time).now();
           ESPTime pickup{};
+          auto light_recycle = [](bool on) {
+            lv_obj_set_style_text_color(
+                id(waste_recycle_3),
+                on ? lv_color_make(52, 199, 89) : lv_color_make(34, 39, 46),
+                LV_PART_MAIN);
+          };
           if (!today.is_valid() ||
               !ESPTime::strptime(id(waste_start_ts).state, pickup)) {
+            light_recycle(false);
             lv_label_set_text(id(waste_when_3), "-");
             return;
           }
@@ -335,9 +341,18 @@ script:
           // strptime does not fill in day_of_week; the epoch round trip does.
           pickup = ESPTime::from_epoch_utc(pickup.timestamp);
 
+          // A pickup in the past is stale data (HA offline, or nothing further
+          // on the calendar), not something to announce.
+          if (days < 0) {
+            light_recycle(false);
+            lv_label_set_text(id(waste_when_3), "-");
+            return;
+          }
+          light_recycle(recycling);
+
           std::string when;
-          if (days <= 0) {
-            when = "TODAY";   // <= 0: an event already under way
+          if (days == 0) {
+            when = "TODAY";
           } else if (days == 1) {
             when = "TOMORROW";
           } else {

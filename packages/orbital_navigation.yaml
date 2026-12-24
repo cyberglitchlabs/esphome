@@ -68,6 +68,8 @@ binary_sensor:
     id: plane_overhead
     entity_id: ${orbital_plane_overhead_entity}
     internal: true
+    # So an aircraft already overhead at boot still raises the popup.
+    trigger_on_initial_state: true
     on_press:
       - lvgl.page.show:
           id: plane_1

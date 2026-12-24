@@ -135,6 +135,21 @@ text_sensor:
     entity_id: ${orbital_weather_entity}
     internal: true
     on_value:
+      # HA drops the attributes of an unavailable entity and sends nothing for
+      # them, so the numbers on screens 1, 2 and 4 are blanked from here.
+      - if:
+          condition:
+            lambda: 'return x == "unavailable" || x == "unknown";'
+          then:
+            - lvgl.label.update:
+                id: weather_label_1
+                text: "--"
+            - lvgl.label.update:
+                id: weather_label_2
+                text: "--"
+            - lvgl.label.update:
+                id: weather_label_4
+                text: "--"
       - lvgl.label.update:
           id: weather_label_3
           text: !lambda |-

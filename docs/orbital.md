@@ -168,7 +168,7 @@ user-controllable light entity:
 | Green | Home Assistant linked |
 
 The colour follows Home Assistant specifically: an `esphome logs` session or
-other API client that does not subscribe to states leaves it yellow. If the
+any other API client leaves it yellow. If the
 link drops while the plane popup is up, the popup closes.
 
 ## Known Constraint: No PSRAM
@@ -228,7 +228,8 @@ the round trip through `recalc_timestamp_utc()` and `from_epoch_utc()`.
 **Screen 4** shows the next sunrise or sunset, whichever comes first, from
 `orbital_sunrise_entity` and `orbital_sunset_entity` (by default Home
 Assistant's `sensor.sun_next_rising` and `sensor.sun_next_setting`). It shows
-`--:--` while either is unavailable.
+`--:--` while either is unavailable, or once both times have passed without an
+update.
 
 **Screen 5** is a plain HA subscription for an indoor temperature.
 
@@ -238,7 +239,9 @@ they simply no longer occupy a display.
 ## Missing Values
 
 A weather, indoor or custom screen shows `--` while its entity is
-`unavailable` or `unknown`, and a presence screen shows `Unknown`.
+`unavailable` or `unknown`, and a presence screen shows `Unknown`. The weather
+condition screen shows a crossed-out sun instead. A pickup date that has passed
+shows `-`.
 
 ## Plane Overhead Setup
 
@@ -268,7 +271,7 @@ template:
         attributes:
           aircraft_model: >
             {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
-            {{ (flights | sort(attribute='distance') | first).aircraft_model if flights | count > 0 else '?' }}
+            {{ ((flights | sort(attribute='distance') | first).aircraft_model or '?') if flights | count > 0 else '?' }}
           airline: >
             {% set flights = state_attr('sensor.flightradar24_current_in_area', 'flights') | default([], true) | selectattr('on_ground', 'equalto', 0) | list %}
             {% if flights | count == 0 %}

@@ -123,10 +123,25 @@ light:
     default_transition_length: 0s
 
 # Status colour is polled rather than hung off the wifi/api triggers, because
-# on_client_connected fires for ANY api client (an open `esphome logs` would
-# read as "Home Assistant linked") and wifi.on_connect would repaint a live
-# link yellow. is_connected_with_state_subscription() is true only for a client
-# that subscribes to states, which is what Home Assistant does.
+# wifi.on_connect would repaint a live link yellow. Home Assistant is told apart
+# from other API clients by the name it connects with: `esphome logs` also
+# subscribes to states, so the subscription alone does not identify it.
+globals:
+  - id: ha_clients
+    type: int
+    restore_value: false
+    initial_value: "0"
+
+api:
+  on_client_connected:
+    - lambda: |-
+        if (strncmp(client_info.c_str(), "Home Assistant", 14) == 0)
+          id(ha_clients) += 1;
+  on_client_disconnected:
+    - lambda: |-
+        if (strncmp(client_info.c_str(), "Home Assistant", 14) == 0)
+          id(ha_clients) -= 1;
+
 interval:
   - interval: 1s
     then:
@@ -134,7 +149,7 @@ interval:
           static int last = -1;
           int status = 0;   // 0 = no WiFi, 1 = WiFi only, 2 = HA linked
           if (wifi::global_wifi_component->is_connected())
-            status = api::global_api_server->is_connected_with_state_subscription() ? 2 : 1;
+            status = id(ha_clients) > 0 ? 2 : 1;
           if (status == last)
             return;
           last = status;
