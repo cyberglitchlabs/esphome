@@ -46,13 +46,10 @@ substitutions:
   # Auto-cycle timing (only used while auto-cycle is toggled on via long-press OK)
   orbital_autocycle_interval: 30s
 
-  # Clock screen 4 computes sunrise/sunset on-device rather than reading
-  # sun.sun from HA: no ISO-8601/timezone parsing, and it keeps working while
-  # HA is down. Set these in YOUR DEVICE YAML, not here. Two decimal places is
-  # about 1 km, which moves sunrise by a couple of seconds -- there is no
-  # reason to publish your house to more precision than that.
-  orbital_latitude: "0.00"
-  orbital_longitude: "0.00"
+  # Clock screen 4 shows whichever of these comes next. Both come with Home
+  # Assistant's Sun integration.
+  orbital_sunrise_entity: sensor.sun_next_rising
+  orbital_sunset_entity: sensor.sun_next_setting
 
   # Clock screen 3: an HA calendar whose next event describes a waste pickup.
   # Read via its `description` attribute, which carries the full combined text
@@ -109,8 +106,8 @@ substitutions:
   #   _icon    an MDI codepoint, baked into the font at build time (in
   #            orbital_fonts.yaml)
   #   _label   a short caption so the number means something
-  #   _unit    appended to numeric states; leave "" for text states.
-  #            Must not contain a literal % — it is used as a printf format.
+  #   _unit    appended to numeric states (a plain "%" is fine); leave ""
+  #            for text states.
   # _icon must be one of the codepoints baked into the weather_icons font
   # defined in orbital_fonts.yaml; slots may reuse the same icon. The palette
   # there covers the common cases (gauge, flash, currency, battery, wifi,
@@ -139,9 +136,8 @@ substitutions:
   orbital_custom5_unit: ""
 
   # Plane-overhead popup -- sourced from two HA template entities derived
-  # from the FlightRadar24 integration (see
-  # docs/superpowers/plans/2026-09-06-orbital-plane-overhead.md Task 5 for
-  # their exact definitions). orbital_plane_entity carries the nearest
+  # from the FlightRadar24 integration (docs/orbital.md, "Plane Overhead
+  # Setup", has their definitions). orbital_plane_entity carries the nearest
   # airborne aircraft's identity as its state and aircraft_model/airline/
   # route/altitude/aircraft_category as attributes; orbital_plane_overhead_entity
   # is true only while an airborne aircraft is within range.
@@ -153,14 +149,7 @@ esphome:
   friendly_name: "${friendly_name}"
   project:
     name: cyberglitchlabs.hackerbox_orbital
-    version: "1.0.0"
-  on_boot:
-    then:
-      - light.turn_on:
-          id: status_light
-          red: 100%
-          green: 0%
-          blue: 0%
+    version: "1.1.0"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -170,47 +159,21 @@ esp32:
 
 api:
   reboot_timeout: 0s
-  on_client_connected:
-    - light.turn_on:
-        id: status_light
-        red: 0%
-        green: 100%
-        blue: 0%
-  on_client_disconnected:
-    - if:
-        condition:
-          wifi.connected:
-        then:
-          - light.turn_on:
-              id: status_light
-              red: 100%
-              green: 80%
-              blue: 0%
-
-wifi:
-  on_connect:
-    - light.turn_on:
-        id: status_light
-        red: 100%
-        green: 80%
-        blue: 0%
-  on_disconnect:
-    - light.turn_on:
-        id: status_light
-        red: 100%
-        green: 0%
-        blue: 0%
 
 logger:
 
 time:
   - platform: homeassistant
     id: orbital_time
-
-sun:
-  id: orbital_sun
-  latitude: ${orbital_latitude}
-  longitude: ${orbital_longitude}
+    # Drives the calendar, waste and sunrise/sunset screens. on_time_sync fills
+    # them in as soon as the clock is known after a boot; on_time then runs on
+    # the minute, so the day flips at midnight rather than up to 60s late.
+    on_time_sync:
+      - script.execute: update_clock_set
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: update_clock_set
 
 packages:
   hardware: !include orbital_hardware.yaml

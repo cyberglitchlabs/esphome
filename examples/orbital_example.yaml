@@ -18,6 +18,11 @@ substitutions:
   # you precompute. See docs/orbital.md for the helper + automation.
   orbital_weather_forecast_entity: input_text.orbital_forecast_summary
 
+  # Clock set: a waste pickup calendar and an indoor temperature. Sunrise and
+  # sunset come from Home Assistant's sun sensors by default.
+  orbital_waste_calendar_entity: calendar.recollect
+  orbital_indoor_entity: sensor.indoor_temperature
+
   # Presence: entity plus a short name to caption the screen with.
   orbital_person1_entity: person.jane
   orbital_person1_label: "Jane"

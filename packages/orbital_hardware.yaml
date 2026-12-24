@@ -121,3 +121,45 @@ light:
     channel_colors: GRB
     internal: true
     default_transition_length: 0s
+
+# Status colour is polled rather than hung off the wifi/api triggers, because
+# wifi.on_connect would repaint a live link yellow. Home Assistant is told apart
+# from other API clients by the name it connects with: `esphome logs` also
+# subscribes to states, so the subscription alone does not identify it.
+globals:
+  - id: ha_clients
+    type: int
+    restore_value: false
+    initial_value: "0"
+
+api:
+  on_client_connected:
+    - lambda: |-
+        if (strncmp(client_info.c_str(), "Home Assistant", 14) == 0)
+          id(ha_clients) += 1;
+  on_client_disconnected:
+    - lambda: |-
+        if (strncmp(client_info.c_str(), "Home Assistant", 14) == 0)
+          id(ha_clients) -= 1;
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static int last = -1;
+          int status = 0;   // 0 = no WiFi, 1 = WiFi only, 2 = HA linked
+          if (wifi::global_wifi_component->is_connected())
+            status = id(ha_clients) > 0 ? 2 : 1;
+          if (status == last)
+            return;
+          last = status;
+          auto call = id(status_light).turn_on();
+          call.set_rgb(status == 2 ? 0.0f : 1.0f,
+                       status == 2 ? 1.0f : (status == 1 ? 0.8f : 0.0f),
+                       0.0f);
+          call.perform();
+          // With HA gone nothing will ever report the aircraft leaving, which
+          // would strand the plane popup on screen. Clearing it here fires
+          // on_release; HA resends the real state when it reconnects.
+          if (status != 2 && id(plane_overhead).state)
+            id(plane_overhead).publish_state(false);
