@@ -10,6 +10,7 @@ or build system beyond the `esphome` CLI.
 
 ```
 packages/      # Reusable hardware-specific ESPHome config blocks (the source of truth)
+components/    # Custom ESPHome components, pulled in by packages via external_components
 examples/      # Minimal copy-paste starter configs for end users (reference remote packages)
 devices/       # Real production device configs with secrets — GITIGNORED, never commit
 tests/         # CI validation wrappers (use local !include to test in-repo packages)
@@ -62,6 +63,7 @@ esphome config tests/test_mochi.yaml
 esphome config tests/test_current_affairs.yaml
 esphome config tests/test_ikea_vindriktning.yaml
 esphome config tests/test_anavi_fume_extractor.yaml
+esphome config tests/test_crowdsync.yaml
 ```
 
 CI runs `esphome config <file>` for each file in the matrix defined in

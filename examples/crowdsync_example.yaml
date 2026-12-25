@@ -1,0 +1,35 @@
+# Example configuration for the CrowdSync wristband controller (ESP32 dev board + CC1101)
+# Copy this into your ESPHome device configuration and customize
+
+substitutions:
+  friendly_name: "CrowdSync"
+
+esphome:
+  name: crowdsync
+  friendly_name: "${friendly_name}"
+
+packages:
+  device:
+    url: https://github.com/cyberglitchlabs/esphome
+    files: [packages/crowdsync_base.yaml]
+    ref: main
+    refresh: 1d
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret wifi_fallback_password
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+# OTA encryption reuses the API key (no separate password needed).
+# On ESPHome older than 2026.9.0, or when migrating an existing device, flash once
+# with the old `password:` first, then switch to `encryption:`.
+ota:
+  - platform: esphome
+    encryption:
