@@ -1,0 +1,27 @@
+substitutions:
+  name: "test-crowdsync"
+  friendly_name: "Test CrowdSync"
+  wifi_ssid: "TestSSID"
+  wifi_password: "TestPassword"
+  # Test the component in this checkout, not the one on main
+  crowdsync_source: "../components"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+# WiFi Configuration for testing
+wifi:
+  ssid: ${wifi_ssid}
+  password: ${wifi_password}
+
+# Enable Home Assistant API
+api:
+
+# Enable Over-The-Air updates
+ota:
+  - platform: esphome
+
+packages:
+  # Using local path for CI to test changes in the PR
+  base: !include ../packages/crowdsync_base.yaml

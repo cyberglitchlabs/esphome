@@ -33,6 +33,7 @@ jobs:
           - tests/test_ikea_vindriktning.yaml
           - tests/test_orbital.yaml
           - tests/test_anavi_fume_extractor.yaml
+          - tests/test_crowdsync.yaml
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4

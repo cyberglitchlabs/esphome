@@ -1,0 +1,178 @@
+# CrowdSync Wristband Controller Package
+# Controls CrowdSync LED wristbands (433.92 MHz) with an ESP32 dev board and a CC1101 module.
+# This package provides hardware-specific configuration only.
+# Users must define esphome, wifi, api, and ota in their device config.
+#
+# Required in your device yaml:
+#   esphome:
+#     name: your-device-name
+#     friendly_name: "Your Device Name"
+#
+# Usage:
+#   packages:
+#     device:
+#       url: https://github.com/cyberglitchlabs/esphome
+#       files: [packages/crowdsync_base.yaml]
+#       ref: main
+
+substitutions:
+  name: "crowdsync"
+  friendly_name: "CrowdSync"
+  # CC1101 wiring
+  crowdsync_clk_pin: GPIO18
+  crowdsync_mosi_pin: GPIO23
+  crowdsync_miso_pin: GPIO19  # GDO1 on the module
+  crowdsync_cs_pin: GPIO22
+  crowdsync_gdo0_pin: GPIO4
+  # Transmit power in dBm, -30 to 11
+  crowdsync_output_power: "10"
+  # "true" makes the wristbands react at once (music, beats), but transmits all the time
+  crowdsync_keep_awake: "false"
+  # Where the crowdsync component comes from. To try a branch, change this and the package's ref.
+  crowdsync_source: "github://cyberglitchlabs/esphome@main"
+  # How often ESPHome checks that source for changes
+  crowdsync_refresh: "1d"
+
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+  project:
+    name: "cyberglitchlabs.crowdsync"
+    version: "1.0.0"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source: ${crowdsync_source}
+    refresh: ${crowdsync_refresh}
+    components: [crowdsync]
+
+api:
+  reboot_timeout: 0s
+
+logger:
+
+spi:
+  clk_pin: ${crowdsync_clk_pin}
+  mosi_pin: ${crowdsync_mosi_pin}
+  miso_pin: ${crowdsync_miso_pin}
+
+cc1101:
+  id: radio
+  cs_pin: ${crowdsync_cs_pin}
+  frequency: 433.92MHz
+  modulation_type: ASK/OOK
+  output_power: ${crowdsync_output_power}
+
+remote_transmitter:
+  id: rf_tx
+  pin: ${crowdsync_gdo0_pin}
+  carrier_duty_percent: 100%
+  non_blocking: true
+  # Leave a radio that failed its setup alone: each call would block for 100 ms and log a warning
+  on_transmit:
+    then:
+      - if:
+          condition:
+            lambda: return !id(radio).is_failed();
+          then:
+            - cc1101.begin_tx: radio
+  on_complete:
+    then:
+      - if:
+          condition:
+            lambda: return !id(radio).is_failed();
+          then:
+            - cc1101.set_idle: radio
+
+crowdsync:
+  id: bands
+  transmitter_id: rf_tx
+  keep_awake: ${crowdsync_keep_awake}
+
+light:
+  # Every wristband, whatever its group
+  - platform: crowdsync
+    id: wristbands
+    name: "Wristbands"
+
+globals:
+  - id: test_step
+    type: int
+    initial_value: "0"
+
+binary_sensor:
+  # The BOOT button steps through red, green, blue, white and off, without Home Assistant
+  - platform: gpio
+    id: boot_button
+    internal: true
+    pin:
+      number: GPIO0
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - lambda: |-
+          static const float COLORS[][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 1}};
+          const int step = id(test_step);
+          id(test_step) = (step + 1) % 5;
+          if (step < 4) {
+              const auto &c = COLORS[step];
+              id(wristbands).turn_on().set_rgb(c[0], c[1], c[2]).set_brightness(1.0f).perform();
+          } else {
+              id(wristbands).turn_off().perform();
+          }
+
+  - platform: status
+    name: "Status"
+    entity_category: diagnostic
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+
+safe_mode:
+
+button:
+  # Shows a different color per group for a minute, see docs/crowdsync.md
+  - platform: template
+    name: "Identify Groups"
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(bands).identify();
+
+  - platform: restart
+    name: "Restart"
+    entity_category: config
+
+  - platform: safe_mode
+    name: "Safe Mode"
+    entity_category: config
+
+text_sensor:
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic
+
+  - platform: wifi_info
+    ip_address:
+      name: WiFi IP Address
+      entity_category: diagnostic
+    ssid:
+      name: WiFi SSID
+      entity_category: diagnostic
+    mac_address:
+      name: WiFi MAC Address
+      entity_category: diagnostic

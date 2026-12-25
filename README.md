@@ -5,6 +5,7 @@ This repository contains modular ESPHome configurations for my personal projects
 ## Structure
 
 * `packages/`: Contains reusable configuration blocks.
+* `components/`: Custom ESPHome components that the packages pull in.
 * `examples/`: Example configurations for local usage.
 * `docs/`: Detailed hardware and setup guides for each device.
 
@@ -47,6 +48,7 @@ packages:
 | **Current Affairs** | [Docs](docs/current_affairs.md) | `packages/current_affairs.yaml` |
 | **IKEA VINDRIKTNING** | [Docs](docs/ikea_vindriktning.md) | `packages/ikea_vindriktning.yaml` |
 | **HackerBox 0129 Orbital** | [Docs](docs/orbital.md) | `packages/orbital_base.yaml` |
+| **CrowdSync Wristbands** | [Docs](docs/crowdsync.md) | `packages/crowdsync_base.yaml` |
 
 ## Installation Notes
 
