@@ -83,12 +83,17 @@ class Engine {
 
   const Groups &groups() const { return this->groups_; }
 
-  void set_group(size_t index, const GroupState &state) {
+  /// Returns false when nothing has to be sent: the same state is already on its way. Repeating a state after its
+  /// burst sends it again, for wristbands that missed it.
+  bool set_group(size_t index, const GroupState &state) {
     if (index >= GROUP_COUNT)
-      return;
+      return false;
+    if (this->groups_[index] == state && !this->identify_ && (this->dirty_ || this->bursting_))
+      return false;
     this->groups_[index] = state;
     this->dirty_ = true;
     this->identify_ = false;
+    return true;
   }
 
   /// Give every group its own look, to find out which group a wristband belongs to.
@@ -105,7 +110,7 @@ class Engine {
 
   /// Returns true and fills frame when a frame has to be sent now.
   bool poll(uint32_t now, Frame &frame) {
-    if (this->sent_any_ && now - this->last_start_ < this->last_length_)
+    if (this->sent_any_ && now - this->last_start_ < this->last_length_ + this->frame_gap_ms_)
       return false;  // still on the air, or in the gap after it
 
     if (this->identify_ && now - this->identify_start_ >= IDENTIFY_MS) {
@@ -118,7 +123,8 @@ class Engine {
       this->changed_at_ = now;
     }
 
-    if (!this->is_bursting(now)) {
+    this->bursting_ = this->is_bursting(now);
+    if (!this->bursting_) {
       if (!this->started_)
         return false;
       bool hold = this->keep_awake_ || !this->all_black_();
@@ -136,7 +142,7 @@ class Engine {
     frame.packet = build_packet(this->identify_ ? identify_groups(now - this->identify_start_) : this->groups_);
     this->sent_any_ = true;
     this->last_start_ = now;
-    this->last_length_ = (frame.preamble ? PREAMBLE_FRAME_MS : FRAME_MS) + this->frame_gap_ms_;
+    this->last_length_ = frame.preamble ? PREAMBLE_FRAME_MS : FRAME_MS;
     return true;
   }
 
@@ -177,6 +183,7 @@ class Engine {
   uint32_t identify_start_{0};
   bool keep_awake_{false};
   bool dirty_{false};
+  bool bursting_{false};  // as of the last poll()
   bool started_{false};
   bool sent_any_{false};
   bool identify_{false};

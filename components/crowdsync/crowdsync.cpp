@@ -30,13 +30,15 @@ void CrowdSyncHub::send_(const Engine::Frame &frame) {
   call.perform();
 }
 
-void CrowdSyncHub::set_group(uint8_t group, uint8_t effect, uint8_t red, uint8_t green, uint8_t blue) {
+bool CrowdSyncHub::set_group(uint8_t group, uint8_t effect, uint8_t red, uint8_t green, uint8_t blue) {
   if (group < 1 || group > GROUP_COUNT || effect > 15 || red > 15 || green > 15 || blue > 15) {
     ESP_LOGW(TAG, "Ignoring invalid values for group %u", group);
-    return;
+    return false;
   }
-  ESP_LOGD(TAG, "Group %u: effect %u, color %u/%u/%u", group, effect, red, green, blue);
-  this->engine_.set_group(group - 1, GroupState{effect, red, green, blue});
+  if (!this->engine_.set_group(group - 1, GroupState{effect, red, green, blue}))
+    return false;
+  ESP_LOGV(TAG, "Group %u: effect %u, color %u/%u/%u", group, effect, red, green, blue);
+  return true;
 }
 
 void CrowdSyncHub::identify() {

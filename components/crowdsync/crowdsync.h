@@ -21,8 +21,8 @@ class CrowdSyncHub : public Component {
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::LATE; }
 
-  /// Set one group (1-10). effect and the colors are 0-15.
-  void set_group(uint8_t group, uint8_t effect, uint8_t red, uint8_t green, uint8_t blue);
+  /// Set one group (1-10). effect and the colors are 0-15. Returns false when there was nothing new to send.
+  bool set_group(uint8_t group, uint8_t effect, uint8_t red, uint8_t green, uint8_t blue);
   /// Show a different color on every group for a minute, or until a light changes.
   void identify();
 

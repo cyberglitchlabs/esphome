@@ -30,6 +30,8 @@ substitutions:
   crowdsync_keep_awake: "false"
   # Where the crowdsync component comes from. To try a branch, change this and the package's ref.
   crowdsync_source: "github://cyberglitchlabs/esphome@main"
+  # How often ESPHome checks that source for changes
+  crowdsync_refresh: "1d"
 
 esphome:
   name: "${name}"
@@ -45,6 +47,7 @@ esp32:
 
 external_components:
   - source: ${crowdsync_source}
+    refresh: ${crowdsync_refresh}
     components: [crowdsync]
 
 api:
@@ -69,12 +72,21 @@ remote_transmitter:
   pin: ${crowdsync_gdo0_pin}
   carrier_duty_percent: 100%
   non_blocking: true
+  # Leave a radio that failed its setup alone: each call would block for 100 ms and log a warning
   on_transmit:
     then:
-      - cc1101.begin_tx: radio
+      - if:
+          condition:
+            lambda: return !id(radio).is_failed();
+          then:
+            - cc1101.begin_tx: radio
   on_complete:
     then:
-      - cc1101.set_idle: radio
+      - if:
+          condition:
+            lambda: return !id(radio).is_failed();
+          then:
+            - cc1101.set_idle: radio
 
 crowdsync:
   id: bands

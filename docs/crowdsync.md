@@ -41,20 +41,23 @@ See [crowdsync_example.yaml](../examples/crowdsync_example.yaml) for a full devi
 | `crowdsync_output_power` | `10` | transmit power in dBm, -30 to 11 |
 | `crowdsync_keep_awake` | `false` | `true` makes the wristbands react at once, but transmits all the time and uses more of their battery |
 | `crowdsync_source` | `github://cyberglitchlabs/esphome@main` | where the component comes from |
+| `crowdsync_refresh` | `1d` | how often ESPHome checks that source for changes |
 
 ### Trying a branch
 
-The package and the component are fetched separately, so set both to the same branch:
+The package and the component are fetched separately, so set both to the same branch. `0s` picks up new commits on every install:
 
 ```yaml
 substitutions:
   crowdsync_source: "github://cyberglitchlabs/esphome@my-branch"
+  crowdsync_refresh: 0s
 
 packages:
   device:
     url: https://github.com/cyberglitchlabs/esphome
     files: [packages/crowdsync_base.yaml]
     ref: my-branch
+    refresh: 0s
 ```
 
 ### Groups

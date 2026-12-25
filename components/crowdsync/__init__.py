@@ -25,12 +25,28 @@ CONFIG_SCHEMA = cv.Schema(
         ),
         # How long each change is repeated back to back
         cv.SplitDefault(
-            CONF_BURST, esp8266="10s", esp32="3500ms", rp2="10s", bk72xx="10s", rtl87xx="10s", ln882x="10s"
+            CONF_BURST,
+            esp32="3500ms",
+            esp32_c2="10s",
+            esp32_c61="10s",
+            esp8266="10s",
+            rp2="10s",
+            bk72xx="10s",
+            rtl87xx="10s",
+            ln882x="10s",
         ): cv.positive_time_period_milliseconds,
-        # Without the ESP32's RMT hardware, interrupts are off while a frame is sent. The pause
+        # Without RMT hardware (ESP32-C2 and C61 lack it too), interrupts are off while a frame is sent. The pause
         # lets Wi-Fi run, and the longer burst makes up for the frames lost to it.
         cv.SplitDefault(
-            CONF_FRAME_GAP, esp8266="40ms", esp32="0ms", rp2="40ms", bk72xx="40ms", rtl87xx="40ms", ln882x="40ms"
+            CONF_FRAME_GAP,
+            esp32="0ms",
+            esp32_c2="40ms",
+            esp32_c61="40ms",
+            esp8266="40ms",
+            rp2="40ms",
+            bk72xx="40ms",
+            rtl87xx="40ms",
+            ln882x="40ms",
         ): cv.positive_time_period_milliseconds,
         # The wristbands time out after about 6 s without a packet
         cv.Optional(CONF_KEEPALIVE, default="1s"): cv.All(
